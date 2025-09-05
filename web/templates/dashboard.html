@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cybersecurity AI Agents Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .status-card {
+            transition: all 0.3s ease;
+        }
+        .status-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        .alert-high {
+            background-color: #f8d7da;
+            border-color: #f5c6cb;
+        }
+        .alert-medium {
+            background-color: #fff3cd;
+            border-color: #ffeaa7;
+        }
+        .alert-low {
+            background-color: #d1ecf1;
+            border-color: #bee5eb;
+        }
+        .threat-indicator {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 10px;
+        }
+        .threat-high { background-color: #dc3545; }
+        .threat-medium { background-color: #ffc107; }
+        .threat-low { background-color: #17a2b8; }
+        .navbar-brand {
+            font-weight: bold;
+            color: #fff !important;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-dark bg-dark">
+        <div class="container-fluid">
+            <span class="navbar-brand mb-0 h1">
+                <i class="fas fa-shield-alt"></i> Cybersecurity AI Agents
+            </span>
+            <div class="d-flex">
+                <button id="startMonitoring" class="btn btn-success me-2">
+                    <i class="fas fa-play"></i> Start Monitoring
+                </button>
+                <button id="stopMonitoring" class="btn btn-danger me-2">
+                    <i class="fas fa-stop"></i> Stop Monitoring
+                </button>
+                <button id="trainModel" class="btn btn-primary me-2">
+                    <i class="fas fa-brain"></i> Train Model
+                </button>
+                <button id="simulateThreat" class="btn btn-warning">
+                    <i class="fas fa-exclamation-triangle"></i> Simulate Threat
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid mt-4">
+        <div class="row">
+            <!-- System Status -->
+            <div class="col-md-4">
+                <div class="card status-card">
+                    <div class="card-header">
+                        <h5><i class="fas fa-tachometer-alt"></i> System Status</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <strong>Monitoring:</strong>
+                            <span id="monitoringStatus" class="badge bg-secondary">Stopped</span>
+                        </div>
+                        <div class="mb-3">
+                            <strong>Packets Captured:</strong>
+                            <span id="packetsCount">0</span>
+                        </div>
+                        <div class="mb-3">
+                            <strong>AI Model:</strong>
+                            <span id="modelStatus" class="badge bg-secondary">Not Trained</span>
+                        </div>
+                        <div class="mb-3">
+                            <strong>Blocked IPs:</strong>
+                            <span id="blockedIPs">0</span>
+                        </div>
+                        <div class="mb-3">
+                            <strong>Active Cases:</strong>
+                            <span id="activeCases">0</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Real-time Alerts -->
+            <div class="col-md-8">
+                <div class="card status-card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5><i class="fas fa-bell"></i> Real-time Alerts</h5>
+                        <button id="clearAlerts" class="btn btn-sm btn-outline-secondary">
+                            <i class="fas fa-trash"></i> Clear
+                        </button>
+                    </div>
+                    <div class="card-body">
+                        <div id="alertsContainer" style="max-height: 400px; overflow-y: auto;">
+                            <div class="text-center text-muted">
+                                <i class="fas fa-info-circle"></i> No alerts detected
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row mt-4">
+            <!-- Active Cases -->
+            <div class="col-md-6">
+                <div class="card status-card">
+                    <div class="card-header">
+                        <h5><i class="fas fa-folder-open"></i> Active Cases</h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="casesContainer" style="max-height: 300px; overflow-y: auto;">
+                            <div class="text-center text-muted">
+                                <i class="fas fa-folder"></i> No active cases
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- System Controls -->
+            <div class="col-md-6">
+                <div class="card status-card">
+                    <div class="card-header">
+                        <h5><i class="fas fa-cogs"></i> System Controls</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label for="interfaceSelect" class="form-label">Network Interface</label>
+                            <select class="form-select" id="interfaceSelect">
+                                <option value="eth0">eth0</option>
+                                <option value="wlan0">wlan0</option>
+                                <option value="en0">en0</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="modelSelect" class="form-label">AI Model Type</label>
+                            <select class="form-select" id="modelSelect">
+                                <option value="isolation_forest">Isolation Forest</option>
+                                <option value="one_class_svm">One-Class SVM</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="thresholdSlider" class="form-label">
+                                Threat Threshold: <span id="thresholdValue">0.7</span>
+                            </label>
+                            <input type="range" class="form-range" id="thresholdSlider"
+                                   min="0.1" max="0.9" step="0.1" value="0.7">
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="autoResponseCheck" checked>
+                            <label class="form-check-label" for="autoResponseCheck">
+                                Enable Auto Response
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Global variables
+        let statusInterval;
+        let alertsInterval;
+
+        // Initialize dashboard
+        document.addEventListener('DOMContentLoaded', function() {
+            updateStatus();
+            updateAlerts();
+            updateCases();
+
+            // Set up periodic updates
+            statusInterval = setInterval(updateStatus, 2000);
+            alertsInterval = setInterval(updateAlerts, 1000);
+
+            // Set up event listeners
+            setupEventListeners();
+        });
+
+        function setupEventListeners() {
+            // Control buttons
+            document.getElementById('startMonitoring').addEventListener('click', startMonitoring);
+            document.getElementById('stopMonitoring').addEventListener('click', stopMonitoring);
+            document.getElementById('trainModel').addEventListener('click', trainModel);
+            document.getElementById('simulateThreat').addEventListener('click', simulateThreat);
+            document.getElementById('clearAlerts').addEventListener('click', clearAlerts);
+
+            // Threshold slider
+            document.getElementById('thresholdSlider').addEventListener('input', function(e) {
+                document.getElementById('thresholdValue').textContent = e.target.value;
+            });
+        }
+
+        async function updateStatus() {
+            try {
+                const response = await fetch('/api/status');
+                const status = await response.json();
+
+                // Update monitoring status
+                const monitoringStatus = document.getElementById('monitoringStatus');
+                monitoringStatus.textContent = status.monitor.is_monitoring ? 'Active' : 'Stopped';
+                monitoringStatus.className = status.monitor.is_monitoring ? 'badge bg-success' : 'badge bg-secondary';
+
+                // Update packet count
+                document.getElementById('packetsCount').textContent = status.monitor.packets_captured;
+
+                // Update model status
+                const modelStatus = document.getElementById('modelStatus');
+                modelStatus.textContent = status.threat_detector.is_trained ? 'Trained' : 'Not Trained';
+                modelStatus.className = status.threat_detector.is_trained ? 'badge bg-success' : 'badge bg-warning';
+
+                // Update blocked IPs
+                document.getElementById('blockedIPs').textContent = status.response_system.blocked_ips.length;
+
+                // Update active cases
+                document.getElementById('activeCases').textContent = status.case_system.open_cases;
+
+            } catch (error) {
+                console.error('Error updating status:', error);
+            }
+        }
+
+        async function updateAlerts() {
+            try {
+                const response = await fetch('/api/alerts');
+                const alerts = await response.json();
+
+                const container = document.getElementById('alertsContainer');
+
+                if (alerts.length === 0) {
+                    container.innerHTML = '<div class="text-center text-muted"><i class="fas fa-info-circle"></i> No alerts detected</div>';
+                    return;
+                }
+
+                container.innerHTML = '';
+                alerts.forEach(alert => {
+                    const severity = getSeverityClass(alert.severity);
+                    const alertHtml = `
+                        <div class="alert alert-${severity} alert-dismissible fade show" role="alert">
+                            <div class="d-flex align-items-center">
+                                <span class="threat-indicator threat-${severity}"></span>
+                                <div class="flex-grow-1">
+                                    <strong>Threat Detected</strong><br>
+                                    <small>Source: ${alert.src_ip} → ${alert.dst_ip}</small><br>
+                                    <small>Score: ${(alert.threat_score * 100).toFixed(1)}% | Severity: ${(alert.severity * 100).toFixed(1)}%</small>
+                                </div>
+                                <small class="text-muted">${new Date(alert.timestamp).toLocaleTimeString()}</small>
+                            </div>
+                        </div>
+                    `;
+                    container.insertAdjacentHTML('afterbegin', alertHtml);
+                });
+
+            } catch (error) {
+                console.error('Error updating alerts:', error);
+            }
+        }
+
+        async function updateCases() {
+            try {
+                const response = await fetch('/api/cases');
+                const cases = await response.json();
+
+                const container = document.getElementById('casesContainer');
+
+                if (cases.length === 0) {
+                    container.innerHTML = '<div class="text-center text-muted"><i class="fas fa-folder"></i> No active cases</div>';
+                    return;
+                }
+
+                container.innerHTML = '';
+                cases.forEach(function(caseItem) {
+                    const priorityClass = getPriorityClass(caseItem.priority);
+                    const statusClass = caseItem.status === 'open' ? 'success' : 'secondary';
+                    const caseHtml = '<div class="card mb-2">' +
+                        '<div class="card-body p-2">' +
+                        '<div class="d-flex justify-content-between align-items-center">' +
+                        '<div>' +
+                        '<strong>' + caseItem.case_id + '</strong>' +
+                        '<span class="badge bg-' + priorityClass + ' ms-2">' + caseItem.priority + '</span>' +
+                        '<span class="badge bg-' + statusClass + '">' + caseItem.status + '</span>' +
+                        '</div>' +
+                        '<small class="text-muted">' + new Date(caseItem.created_at).toLocaleString() + '</small>' +
+                        '</div>' +
+                        '<div class="mt-1">' +
+                        '<small>Severity: ' + (caseItem.severity * 100).toFixed(1) + '%</small>' +
+                        '</div>' +
+                        '</div>' +
+                        '</div>';
+                    container.insertAdjacentHTML('beforeend', caseHtml);
+                });
+
+            } catch (error) {
+                console.error('Error updating cases:', error);
+            }
+        }
+
+        function getSeverityClass(severity) {
+            if (severity >= 0.7) return 'high';
+            if (severity >= 0.5) return 'medium';
+            return 'low';
+        }
+
+        function getPriorityClass(priority) {
+            const classes = {
+                'critical': 'danger',
+                'high': 'warning',
+                'medium': 'info',
+                'low': 'secondary'
+            };
+            return classes[priority] || 'secondary';
+        }
+
+        async function startMonitoring() {
+            try {
+                const response = await fetch('/api/start_monitoring', { method: 'POST' });
+                const result = await response.json();
+                alert(result.message);
+            } catch (error) {
+                alert('Error starting monitoring: ' + error.message);
+            }
+        }
+
+        async function stopMonitoring() {
+            try {
+                const response = await fetch('/api/stop_monitoring', { method: 'POST' });
+                const result = await response.json();
+                alert(result.message);
+            } catch (error) {
+                alert('Error stopping monitoring: ' + error.message);
+            }
+        }
+
+        async function trainModel() {
+            try {
+                const response = await fetch('/api/train_model', { method: 'POST' });
+                const result = await response.json();
+                alert(result.message);
+            } catch (error) {
+                alert('Error training model: ' + error.message);
+            }
+        }
+
+        async function simulateThreat() {
+            try {
+                const response = await fetch('/api/simulate_threat', { method: 'POST' });
+                const result = await response.json();
+                alert(result.message);
+            } catch (error) {
+                alert('Error simulating threat: ' + error.message);
+            }
+        }
+
+        async function clearAlerts() {
+            try {
+                const response = await fetch('/api/clear_data', { method: 'POST' });
+                const result = await response.json();
+                document.getElementById('alertsContainer').innerHTML =
+                    '<div class="text-center text-muted"><i class="fas fa-info-circle"></i> No alerts detected</div>';
+            } catch (error) {
+                alert('Error clearing alerts: ' + error.message);
+            }
+        }
+    </script>
+</body>
+</html>
